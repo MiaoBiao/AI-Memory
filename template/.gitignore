@@ -1,0 +1,29 @@
+# Secrets & local env
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+
+# Temp & logs
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*.log
+archive/tmp/
+
+# Machine-local files
+*.local.md
+*.local.json
+.vscode/
+.idea/
+
+# OS metadata
+.DS_Store
+Thumbs.db
+Desktop.ini

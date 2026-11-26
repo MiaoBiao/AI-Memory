@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-mcp:
+    name: MCP Build & Test (${{ matrix.os }}, Node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node: [20, 22]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: mcp-server/package-lock.json
+
+      - name: Install dependencies
+        working-directory: mcp-server
+        run: npm ci
+
+      - name: Build and run unit tests
+        working-directory: mcp-server
+        run: npm test
+
+  check-scripts:
+    name: Script Syntax & CLI Smoke Check (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Bash syntax and dry-run check (Unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          bash -n scripts/setup.sh
+          bash -n scripts/sync.sh
+          TMP_MEM="$(mktemp -d)/my-ai-memory"
+          ./scripts/setup.sh --init --memory-root "$TMP_MEM" --targets antigravity,codex,claude --print-mcp --dry-run
+
+      - name: PowerShell AST and dry-run check (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($p in @('scripts/setup.ps1', 'scripts/sync.ps1')) {
+            $errs = $null
+            [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $p).Path, [ref]$null, [ref]$errs) | Out-Null
+            if ($errs) { throw ($errs | Out-String) }
+          }
+          $tmpMem = Join-Path ([IO.Path]::GetTempPath()) ("ai-memory-ci-" + [guid]::NewGuid().ToString('N'))
+          .\scripts\setup.ps1 -Init -MemoryRoot $tmpMem -Targets antigravity,codex,claude -PrintMcp -DryRun
