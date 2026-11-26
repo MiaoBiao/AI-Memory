@@ -293,7 +293,7 @@ else
   done
 fi
 
-for cp in "${CUSTOM_PATHS[@]}"; do
+for cp in ${CUSTOM_PATHS[@]+"${CUSTOM_PATHS[@]}"}; do
   if [[ -n "$cp" ]]; then
     is_mdc=0
     [[ "$cp" == *.mdc ]] && is_mdc=1
@@ -301,7 +301,7 @@ for cp in "${CUSTOM_PATHS[@]}"; do
   fi
 done
 
-for entry in "${SELECTED[@]}"; do
+for entry in ${SELECTED[@]+"${SELECTED[@]}"}; do
   IFS='|' read -r name path mdc <<< "$entry"
   if [[ "$MODE" == "marker" ]]; then
     apply_marker "$name" "$path" "$mdc"
