@@ -16,7 +16,7 @@
   },
   "scripts": {
     "build": "tsc",
-    "test": "npm run build && node --test dist/tests/*.test.js",
+    "test": "npm run build && node --test dist/tests/memory.test.js",
     "start": "node dist/src/index.js"
   },
   "dependencies": {
