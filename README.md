@@ -35,7 +35,7 @@ flowchart LR
 
 ## Architecture: Code & Data Strictly Separated
 
-- **This repo (`AIMemory`, Public)**: Contains only the reusable **template**, **cross-platform setup/sync scripts**, and the **TypeScript local stdio MCP server**.
+- **This repo (`AIMemory`, Public)**: Contains only the reusable **template** (`template/`), **cross-platform setup/sync scripts** (`scripts/`), the **TypeScript local stdio MCP server** (`mcp-server/`), and a standard **Agent Skill** (`skills/ai-memory/SKILL.md`).
 - **Your private memory repo (Private, e.g. `~/AI-MEMORY` or `D:\AI-MEMORY`)**: Stores your actual preferences, project overviews, and module memories. Mount it dynamically via `--root <path>`.
 
 ---

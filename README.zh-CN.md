@@ -23,7 +23,7 @@ flowchart LR
     MEM --> L3["projects/&lt;项目&gt;/modules/*.md<br/>(按模块隔离，多对话并行零冲突)"]
 ```
 
-- **本仓库（`AIMemory`，公开）**：只放通用模板（`template/`）、多工具安装与安全同步脚本（`scripts/`）、TypeScript 本地 MCP Server（`mcp-server/`）。
+- **本仓库（`AIMemory`，公开）**：只放通用模板（`template/`）、多工具安装与安全同步脚本（`scripts/`）、TypeScript 本地 MCP Server（`mcp-server/`）以及标准 Agent Skill（`skills/ai-memory/SKILL.md`）。
 - **你的私有记忆库（私有，如 `D:\AI-MEMORY`）**：只存你自己的真实记忆数据，不混进 `node_modules` 和源码。通过 `--root` 参数挂载，零泄密风险。
 
 ---
