@@ -10,15 +10,34 @@ import {
 } from "./store.js";
 import { buildWorkflowGuide } from "./workflows.js";
 
+const READ_ONLY_ANNOTATIONS = {
+  readOnlyHint: true,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: false,
+} as const;
+
+const SAFE_WRITE_ANNOTATIONS = {
+  readOnlyHint: false,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: false,
+} as const;
+
 export function registerMemoryTools(server: McpServer, memoryRoot: string): void {
-  server.tool(
+  server.registerTool(
     "get_core_context",
-    "Read RULES.md, profile.md, and optionally a project's overview.md from the local shared memory repository.",
     {
-      project: z
-        .string()
-        .optional()
-        .describe("Optional project slug (e.g. 'example-app') to also include its overview.md"),
+      title: "Get Core Memory Context",
+      description:
+        "Read RULES.md, profile.md, and optionally a project's overview.md from the local shared memory repository.",
+      inputSchema: {
+        project: z
+          .string()
+          .optional()
+          .describe("Optional project slug (e.g. 'example-app') to also include its overview.md"),
+      },
+      annotations: READ_ONLY_ANNOTATIONS,
     },
     async ({ project }) => {
       const ctx = readCoreContext(memoryRoot, project);
@@ -47,14 +66,19 @@ export function registerMemoryTools(server: McpServer, memoryRoot: string): void
     },
   );
 
-  server.tool(
+  server.registerTool(
     "list_memory_index",
-    "List available projects and their module index (including last verified dates and related modules).",
     {
-      project: z
-        .string()
-        .optional()
-        .describe("Optional project slug. Omit to list all projects."),
+      title: "List Memory Index",
+      description:
+        "List available projects and their module index (including last verified dates and related modules).",
+      inputSchema: {
+        project: z
+          .string()
+          .optional()
+          .describe("Optional project slug. Omit to list all projects."),
+      },
+      annotations: READ_ONLY_ANNOTATIONS,
     },
     async ({ project }) => {
       const targetProjects = project ? [project] : listProjects(memoryRoot);
@@ -70,19 +94,24 @@ export function registerMemoryTools(server: McpServer, memoryRoot: string): void
     },
   );
 
-  server.tool(
+  server.registerTool(
     "get_module_memory",
-    "Read a specific module's long-term memory file and optionally auto-load its related modules from overview.md.",
     {
-      project: z.string().describe("Project slug (e.g. 'example-app')"),
-      module: z
-        .string()
-        .describe("Module filename, stem, or display name (e.g. 'auth', 'auth.md', or '认证与登录')"),
-      include_related: z
-        .boolean()
-        .optional()
-        .default(true)
-        .describe("Whether to also return related modules listed in overview.md (default: true)"),
+      title: "Get Module Memory",
+      description:
+        "Read a specific module's long-term memory file and optionally auto-load its related modules from overview.md.",
+      inputSchema: {
+        project: z.string().describe("Project slug (e.g. 'example-app')"),
+        module: z
+          .string()
+          .describe("Module filename, stem, or display name (e.g. 'auth', 'auth.md', or '认证与登录')"),
+        include_related: z
+          .boolean()
+          .optional()
+          .default(true)
+          .describe("Whether to also return related modules listed in overview.md (default: true)"),
+      },
+      annotations: READ_ONLY_ANNOTATIONS,
     },
     async ({ project, module: moduleQuery, include_related }) => {
       const { primary, related } = readModuleMemory(
@@ -115,18 +144,23 @@ export function registerMemoryTools(server: McpServer, memoryRoot: string): void
     },
   );
 
-  server.tool(
+  server.registerTool(
     "search_memory",
-    "Search across all local memory markdown files using bilingual (CJK + English) BM25 ranking.",
     {
-      query: z.string().min(1).describe("Keywords, module concept, field name, or pitfall to search for"),
-      project: z.string().optional().describe("Optional project slug to narrow search scope"),
-      limit: z.number().int().min(1).max(25).optional().default(8).describe("Max results (default: 8)"),
-      include_archive: z
-        .boolean()
-        .optional()
-        .default(false)
-        .describe("Include archive/ files in search (default: false)"),
+      title: "Search Memory",
+      description:
+        "Search across all local memory markdown files using bilingual (CJK + English) BM25 ranking.",
+      inputSchema: {
+        query: z.string().min(1).describe("Keywords, module concept, field name, or pitfall to search for"),
+        project: z.string().optional().describe("Optional project slug to narrow search scope"),
+        limit: z.number().int().min(1).max(25).optional().default(8).describe("Max results (default: 8)"),
+        include_archive: z
+          .boolean()
+          .optional()
+          .default(false)
+          .describe("Include archive/ files in search (default: false)"),
+      },
+      annotations: READ_ONLY_ANNOTATIONS,
     },
     async ({ query, project, limit, include_archive }) => {
       const results = searchMemory(memoryRoot, query, {
@@ -147,31 +181,36 @@ export function registerMemoryTools(server: McpServer, memoryRoot: string): void
     },
   );
 
-  server.tool(
+  server.registerTool(
     "save_memory",
-    "Safely write/update a memory Markdown file with built-in secret blocking, file locking, UTF-8/LF normalization, and automatic Last Verified date stamping. Does NOT run git commit or git push.",
     {
-      target_type: z
-        .enum(["profile", "overview", "module", "archive"])
-        .describe("Which memory layer to write"),
-      project: z
-        .string()
-        .optional()
-        .describe("Required for 'overview' and 'module'"),
-      module: z
-        .string()
-        .optional()
-        .describe("Module slug (without .md) — required for 'module'"),
-      archive_name: z
-        .string()
-        .optional()
-        .describe("Archive filename slug (without .md) — required for 'archive'"),
-      content: z.string().min(1).describe("Full Markdown content to write"),
-      update_verified_date: z
-        .boolean()
-        .optional()
-        .default(true)
-        .describe("Auto-update '最后核对：YYYY-MM-DD' on module files (default: true)"),
+      title: "Save Memory",
+      description:
+        "Safely write/update a memory Markdown file with built-in secret blocking, file locking, UTF-8/LF normalization, and automatic Last Verified date stamping. Does NOT run git commit or git push.",
+      inputSchema: {
+        target_type: z
+          .enum(["profile", "overview", "module", "archive"])
+          .describe("Which memory layer to write"),
+        project: z
+          .string()
+          .optional()
+          .describe("Required for 'overview' and 'module'"),
+        module: z
+          .string()
+          .optional()
+          .describe("Module slug (without .md) — required for 'module'"),
+        archive_name: z
+          .string()
+          .optional()
+          .describe("Archive filename slug (without .md) — required for 'archive'"),
+        content: z.string().min(1).describe("Full Markdown content to write"),
+        update_verified_date: z
+          .boolean()
+          .optional()
+          .default(true)
+          .describe("Auto-update '最后核对：YYYY-MM-DD' on module files (default: true)"),
+      },
+      annotations: SAFE_WRITE_ANNOTATIONS,
     },
     async ({ target_type, project, module: moduleSlug, archive_name, content, update_verified_date }) => {
       const result = await saveMemory(memoryRoot, {
@@ -202,25 +241,30 @@ export function registerMemoryTools(server: McpServer, memoryRoot: string): void
     },
   );
 
-  server.tool(
+  server.registerTool(
     "get_workflow_guide",
-    "Get complete self-contained rules, templates, and current context for AIMemory workflows without needing the user to provide a memory path. Call this immediately when the user asks to 整理旧记忆 / 建档 / 汇总项目 / 接手模块 / 新模块 / 沉淀 / bootstrap / consolidate / takeover / distill — especially in existing or older conversations.",
     {
-      action: z
-        .enum([
-          "bootstrap_module",
-          "consolidate_project",
-          "takeover_module",
-          "new_module",
-          "distill_memory",
-        ])
-        .describe("Workflow action to execute"),
-      project: z.string().optional().describe("Target project slug (e.g. 'example-app')"),
-      module: z
-        .string()
-        .optional()
-        .describe("Target module slug or display name (e.g. 'auth')"),
-      task: z.string().optional().describe("Optional task description"),
+      title: "Get Workflow Guide",
+      description:
+        "Get complete self-contained rules, templates, and current context for AIMemory workflows without needing the user to provide a memory path. Call this immediately when the user asks to 整理旧记忆 / 建档 / 汇总项目 / 接手模块 / 新模块 / 沉淀 / bootstrap / consolidate / takeover / distill — especially in existing or older conversations.",
+      inputSchema: {
+        action: z
+          .enum([
+            "bootstrap_module",
+            "consolidate_project",
+            "takeover_module",
+            "new_module",
+            "distill_memory",
+          ])
+          .describe("Workflow action to execute"),
+        project: z.string().optional().describe("Target project slug (e.g. 'example-app')"),
+        module: z
+          .string()
+          .optional()
+          .describe("Target module slug or display name (e.g. 'auth')"),
+        task: z.string().optional().describe("Optional task description"),
+      },
+      annotations: READ_ONLY_ANNOTATIONS,
     },
     async ({ action, project, module: moduleQuery, task }) => {
       const text = buildWorkflowGuide(memoryRoot, action, {

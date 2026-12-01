@@ -3,6 +3,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { after, before, describe, it } from "node:test";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { searchMemory } from "../src/search.js";
 import { resolveSafePath, scanForSecrets } from "../src/security.js";
 import {
@@ -12,6 +15,7 @@ import {
   readModuleMemory,
   saveMemory,
 } from "../src/store.js";
+import { registerMemoryTools } from "../src/tools.js";
 import { buildWorkflowGuide } from "../src/workflows.js";
 
 describe("AIMemory MCP Server core", () => {
@@ -187,5 +191,83 @@ describe("AIMemory MCP Server core", () => {
     });
     assert.ok(takeover.includes("Primary Module (projects/demo/modules/auth.md)"));
     assert.ok(takeover.includes("Related Module (projects/demo/modules/billing.md)"));
+  });
+
+  it("exposes all 6 MCP tools with explicit boolean annotations and handles end-to-end calls", async () => {
+    const server = new McpServer({ name: "ai-memory-test", version: "0.1.0" });
+    registerMemoryTools(server, tmpRoot);
+
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    const client = new Client({ name: "test-client", version: "0.1.0" });
+    await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
+
+    try {
+      const { tools } = await client.listTools();
+      const toolNames = tools.map((t) => t.name).sort();
+      assert.deepEqual(toolNames, [
+        "get_core_context",
+        "get_module_memory",
+        "get_workflow_guide",
+        "list_memory_index",
+        "save_memory",
+        "search_memory",
+      ]);
+
+      for (const tool of tools) {
+        assert.equal(typeof tool.annotations?.readOnlyHint, "boolean", `${tool.name} readOnlyHint`);
+        assert.equal(typeof tool.annotations?.destructiveHint, "boolean", `${tool.name} destructiveHint`);
+        assert.equal(typeof tool.annotations?.idempotentHint, "boolean", `${tool.name} idempotentHint`);
+        assert.equal(typeof tool.annotations?.openWorldHint, "boolean", `${tool.name} openWorldHint`);
+        assert.equal(tool.annotations?.openWorldHint, false, `${tool.name} openWorldHint=false`);
+        assert.equal(tool.annotations?.destructiveHint, false, `${tool.name} destructiveHint=false`);
+        if (tool.name === "save_memory") {
+          assert.equal(tool.annotations?.readOnlyHint, false);
+        } else {
+          assert.equal(tool.annotations?.readOnlyHint, true);
+        }
+      }
+
+      const textOf = (res: Awaited<ReturnType<typeof client.callTool>>): string => {
+        const content = res.content as Array<{ type: string; text?: string }>;
+        return content.map((c) => c.text ?? "").join("\n");
+      };
+
+      const coreRes = await client.callTool({ name: "get_core_context", arguments: { project: "demo" } });
+      assert.ok(textOf(coreRes).includes("demo 项目概览"));
+
+      const indexRes = await client.callTool({ name: "list_memory_index", arguments: { project: "demo" } });
+      assert.ok(textOf(indexRes).includes("auth.md"));
+
+      const modRes = await client.callTool({
+        name: "get_module_memory",
+        arguments: { project: "demo", module: "auth", include_related: true },
+      });
+      assert.ok(textOf(modRes).includes("billing.md"));
+
+      const searchRes = await client.callTool({
+        name: "search_memory",
+        arguments: { query: "钉钉免登", project: "demo", limit: 3 },
+      });
+      assert.ok(textOf(searchRes).includes("auth.md"));
+
+      const guideRes = await client.callTool({
+        name: "get_workflow_guide",
+        arguments: { action: "distill_memory", project: "demo", module: "auth" },
+      });
+      assert.ok(textOf(guideRes).includes("distill_memory"));
+
+      const saveRes = await client.callTool({
+        name: "save_memory",
+        arguments: {
+          target_type: "module",
+          project: "demo",
+          module: "mcp-e2e",
+          content: "# MCP E2E Module\n\n> 适用范围：端到端测试。\n\n- Verified via MCP client.\n",
+        },
+      });
+      assert.ok(textOf(saveRes).includes("projects/demo/modules/mcp-e2e.md"));
+    } finally {
+      await Promise.all([client.close(), server.close()]);
+    }
   });
 });
