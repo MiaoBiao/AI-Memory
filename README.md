@@ -1,5 +1,9 @@
 # AIMemory
 
+[![CI](https://github.com/MiaoBiao/AI-Memory/actions/workflows/ci.yml/badge.svg)](https://github.com/MiaoBiao/AI-Memory/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
+[![MiaoBiao/AI-Memory MCP server](https://glama.ai/mcp/servers/MiaoBiao/AI-Memory/badges/score.svg)](https://glama.ai/mcp/servers/MiaoBiao/AI-Memory)
+
 **Zero-Cloud, Git-Native Shared Long-Term Memory + Local MCP Server for Every AI Coding Harness.**
 
 [简体中文](./README.zh-CN.md) | [AI Harness Integration Guide](./docs/harnesses.md)

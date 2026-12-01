@@ -1,5 +1,9 @@
 # AIMemory
 
+[![CI](https://github.com/MiaoBiao/AI-Memory/actions/workflows/ci.yml/badge.svg)](https://github.com/MiaoBiao/AI-Memory/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
+[![MiaoBiao/AI-Memory MCP server](https://glama.ai/mcp/servers/MiaoBiao/AI-Memory/badges/score.svg)](https://glama.ai/mcp/servers/MiaoBiao/AI-Memory)
+
 **零云端、Git 原生的跨智能体共享长期记忆系统 + 轻量本地 MCP Server。**
 
 [English](./README.md) | [主流 AI Harness 接入指南](./docs/harnesses.zh-CN.md)
